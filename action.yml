@@ -1,0 +1,28 @@
+name: Marble Machine
+description: Turns your GitHub contributions into marbles that set off a chain reaction, as an animated SVG for your profile.
+branding:
+  icon: play-circle
+  color: yellow
+inputs:
+  user:
+    description: GitHub username
+    default: ${{ github.repository_owner }}
+  output:
+    description: Where to save the SVG
+    default: marbles.svg
+  token:
+    description: Token used to read the public contribution calendar
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        MARBLE_USER: ${{ inputs.user }}
+        MARBLE_OUTPUT: ${{ inputs.output }}
+        MARBLE_PATH: ${{ github.action_path }}
+      run: |
+        python3 -m venv "$RUNNER_TEMP/marbles"
+        "$RUNNER_TEMP/marbles/bin/pip" install --quiet pymunk==7.4.0
+        "$RUNNER_TEMP/marbles/bin/python" "$MARBLE_PATH/marbles.py" "$MARBLE_USER" --output "$MARBLE_OUTPUT"
