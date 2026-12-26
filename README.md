@@ -53,13 +53,78 @@ You need a [profile repository](https://docs.github.com/en/account-and-profile/s
 
 It then updates itself once a day. You don't need to create a token.
 
+## Let visitors start the machine
+
+Visitors can drop their own marble. The newest one falls first and knocks over the dominoes, with the visitor's username on it.
+
+1. Use this workflow instead of the one above:
+
+   ```yaml
+   name: Marble machine
+
+   on:
+     schedule:
+       - cron: "17 5 * * *"
+     workflow_dispatch:
+     issues:
+       types: [opened]
+
+   permissions:
+     contents: write
+     issues: write
+
+   concurrency:
+     group: marbles
+
+   jobs:
+     marbles:
+       if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'marble')
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v7
+         - uses: the-criptonit/marble-machine@main
+           with:
+             visitors: true
+         - name: Save the new image
+           run: |
+             git config user.name "github-actions[bot]"
+             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+             git add marbles.svg
+             if ! git diff --cached --quiet; then
+               git commit -m "Update marble machine"
+               git pull --rebase
+               git push
+             fi
+         - name: Thank the visitors
+           env:
+             GH_TOKEN: ${{ github.token }}
+           run: |
+             gh issue list --state open --limit 100 --json number,title \
+               --jq '.[] | select(.title | ascii_downcase | startswith("marble")) | .number' |
+             while read -r number; do
+               gh issue close "$number" --comment "Your marble is in! It starts the machine until the next visitor comes. The picture can take a few minutes to refresh."
+             done
+   ```
+
+2. Add this link under the image, with your own username in both places:
+
+   ```markdown
+   [Drop your marble](https://github.com/USERNAME/USERNAME/issues/new?title=marble&body=Just+press+Create.+Your+marble+will+start+the+machine.)
+   ```
+
+The visitor only has to press **Create**. The workflow reads their username, redraws the picture, and closes the issue. The last three visitors are shown, and each person appears once.
+
+To remove someone, delete their issue and run the workflow again.
+
 ## Options
 
 | Input | Default | What it does |
 | --- | --- | --- |
 | `user` | the repository owner | Whose contributions to use |
+| `title` | the username | Name shown on the picture |
+| `visitors` | `false` | Set to `true` to let visitors drop a marble |
 | `output` | `marbles.svg` | Where to save the image |
-| `token` | the workflow's own token | Used to read the contribution calendar |
+| `token` | the workflow's own token | Used to read the contribution calendar and the visitors' issues |
 
 ## Try it on your computer
 
@@ -77,6 +142,7 @@ Open `marbles.svg` in your browser.
 - Bigger and darker marbles mean busier days.
 - The machine holds up to 40 marbles. If you have more active days, it picks 40 spread across the year. The total still counts everything.
 - No contributions yet? You still get one marble.
+- If your GitHub profile is set to private, the machine can't see your contributions and shows zero.
 
 ## Built with
 
