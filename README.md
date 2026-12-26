@@ -32,7 +32,7 @@ You need a [profile repository](https://docs.github.com/en/account-and-profile/s
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v7
-         - uses: maiaextenda/marble-machine@main
+         - uses: the-criptonit/marble-machine@main
          - name: Save the new image
            run: |
              git config user.name "github-actions[bot]"
