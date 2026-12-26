@@ -7,11 +7,17 @@ inputs:
   user:
     description: GitHub username
     default: ${{ github.repository_owner }}
+  title:
+    description: Name shown on the picture. Empty means the username.
+    default: ""
+  visitors:
+    description: Set to true to let people who open an issue titled "marble" start the machine
+    default: "false"
   output:
     description: Where to save the SVG
     default: marbles.svg
   token:
-    description: Token used to read the public contribution calendar
+    description: Token used to read the public contribution calendar and the visitors' issues
     default: ${{ github.token }}
 runs:
   using: composite
@@ -20,9 +26,14 @@ runs:
       env:
         GITHUB_TOKEN: ${{ inputs.token }}
         MARBLE_USER: ${{ inputs.user }}
+        MARBLE_TITLE: ${{ inputs.title }}
+        MARBLE_VISITORS: ${{ inputs.visitors }}
         MARBLE_OUTPUT: ${{ inputs.output }}
         MARBLE_PATH: ${{ github.action_path }}
       run: |
         python3 -m venv "$RUNNER_TEMP/marbles"
         "$RUNNER_TEMP/marbles/bin/pip" install --quiet pymunk==7.4.0
-        "$RUNNER_TEMP/marbles/bin/python" "$MARBLE_PATH/marbles.py" "$MARBLE_USER" --output "$MARBLE_OUTPUT"
+        args=("$MARBLE_USER" --output "$MARBLE_OUTPUT")
+        if [ -n "$MARBLE_TITLE" ]; then args+=(--title "$MARBLE_TITLE"); fi
+        if [ "$MARBLE_VISITORS" = "true" ]; then args+=(--visitors "$GITHUB_REPOSITORY"); fi
+        "$RUNNER_TEMP/marbles/bin/python" "$MARBLE_PATH/marbles.py" "${args[@]}"
